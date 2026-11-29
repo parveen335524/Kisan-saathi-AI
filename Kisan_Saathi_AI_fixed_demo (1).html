@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#176b38">
+<title>Kisan Saathi AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f8ed;color:#203326}
+header{background:#176b38;color:#fff;padding:22px 16px;text-align:center}
+header h1{margin:0;font-size:25px}
+header p{margin:8px 0 0}
+main{max-width:650px;margin:22px auto;padding:16px}
+.card{background:#fff;padding:20px;border-radius:16px;box-shadow:0 3px 14px #0001}
+label{display:block;font-weight:bold;margin:14px 0 7px}
+select,textarea{width:100%;padding:13px;border:1px solid #bbb;border-radius:9px;font-size:16px;background:#fff}
+textarea{min-height:110px;resize:vertical}
+button{border:0;border-radius:10px;padding:13px 17px;font-size:16px;font-weight:bold;cursor:pointer;margin:7px 3px}
+.ask{background:#176b38;color:#fff;width:100%}
+.mic{background:#e5f4e8;color:#176b38}
+.voice{background:#e8efff;color:#244b91}
+.clear{background:#eee;color:#333}
+#answer{margin-top:18px;padding:15px;background:#edf7ed;border-radius:10px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{font-size:13px;color:#657568;line-height:1.5}
+.status{font-size:13px;color:#176b38;min-height:18px}
+footer{text-align:center;color:#657568;padding:20px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>🌱 किसान साथी AI</h1>
+<p>किसानों का डिजिटल साथी</p>
+</header>
+<main>
+<div class="card">
+<h2>नमस्ते किसान भाई! 👋</h2>
+<p>अपनी फसल से जुड़ा सवाल लिखें या बोलें।</p>
+
+<label for="language">अपनी भाषा चुनें</label>
+<select id="language">
+<option value="hi-IN">हिंदी</option>
+<option value="en-IN">English</option>
+<option value="pa-IN">पंजाबी</option>
+<option value="mr-IN">मराठी</option>
+<option value="gu-IN">गुजराती</option>
+<option value="ur-IN">राजस्थानी / हरियाणवी (हिंदी Voice विकल्प)</option>
+</select>
+
+<label for="question">आपका सवाल</label>
+<textarea id="question" placeholder="जैसे: मेरे कपास की पत्तियाँ पीली हो रही हैं, क्या करूँ?"></textarea>
+
+<button class="mic" type="button" onclick="listen()">🎤 बोलकर पूछें</button>
+<button class="ask" type="button" onclick="askQuestion()">सवाल पूछें</button>
+<button class="voice" type="button" onclick="speak()">🔊 जवाब सुनें</button>
+<button class="clear" type="button" onclick="clearAll()">साफ करें</button>
+
+<div class="status" id="status" aria-live="polite"></div>
+<div id="answer" aria-live="polite">आपका जवाब यहाँ दिखाई देगा।</div>
+<p class="note">ध्यान दें: यह शुरुआती डेमो है। जवाब सामान्य जानकारी पर आधारित हैं, खेत की जाँच या कृषि विशेषज्ञ की सलाह का विकल्प नहीं हैं। यह अभी किसी ऑनलाइन AI सेवा से जुड़ा नहीं है।</p>
+</div>
+</main>
+<footer>किसान साथी AI | किसानों के बेहतर भविष्य के लिए 🌾</footer>
+
+<script>
+let currentAnswer = "";
+let recognition = null;
+
+function selectedLanguage(){
+  return document.getElementById("language").value;
+}
+
+function listen(){
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const status = document.getElementById("status");
+  if(!SpeechRecognition){
+    status.textContent = "इस ब्राउज़र में Voice typing उपलब्ध नहीं है। कृपया सवाल टाइप करें या मोबाइल कीबोर्ड का माइक इस्तेमाल करें।";
+    return;
+  }
+  try{
+    recognition = new SpeechRecognition();
+    recognition.lang = selectedLanguage();
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    status.textContent = "सुन रहा हूँ... अब अपना सवाल बोलें।";
+    recognition.onresult = function(event){
+      document.getElementById("question").value = event.results[0][0].transcript;
+      status.textContent = "आपका सवाल लिख दिया गया है। अब 'सवाल पूछें' दबाएँ।";
+    };
+    recognition.onerror = function(){
+      status.textContent = "आवाज समझ नहीं आई। दोबारा कोशिश करें या सवाल टाइप करें।";
+    };
+    recognition.onend = function(){
+      if(status.textContent === "सुन रहा हूँ... अब अपना सवाल बोलें।"){
+        status.textContent = "Voice सुनना बंद हुआ। जरूरत हो तो दोबारा कोशिश करें।";
+      }
+    };
+    recognition.start();
+  }catch(error){
+    status.textContent = "Voice शुरू नहीं हो सकी। सवाल टाइप करके पूछें।";
+  }
+}
+
+function askQuestion(){
+  const raw = document.getElementById("question").value.trim();
+  const q = raw.toLowerCase();
+  const box = document.getElementById("answer");
+  const status = document.getElementById("status");
+
+  if(!raw){
+    box.textContent = "कृपया पहले अपना सवाल लिखें या बोलें।";
+    return;
+  }
+
+  if(q.includes("पीली") || q.includes("yellow") || q.includes("पीलापन")){
+    currentAnswer = "कपास की पत्तियाँ पीली होने के कई कारण हो सकते हैं—पोषक तत्वों की कमी, खेत में अधिक पानी, जड़ों की समस्या या कीट।\n\n1. देखें कि पुरानी पत्तियाँ पीली हैं या नई।\n2. खेत में पानी जमा न रहने दें।\n3. पत्तियों के ऊपर और नीचे कीट के लक्षण देखें।\n4. बिना कारण की पुष्टि किए खाद या कीटनाशक न डालें।\n5. पौधे और पूरी फसल की साफ तस्वीर लेकर स्थानीय कृषि विशेषज्ञ/KVK से सलाह लें।\n\nसही पहचान के लिए फसल की उम्र, मिट्टी और सिंचाई की जानकारी भी जरूरी है।";
+  }else if(q.includes("कीट") || q.includes("इल्ली") || q.includes("pest") || q.includes("सुंडी")){
+    currentAnswer = "कीट नियंत्रण से पहले कीट की सही पहचान जरूरी है।\n\n1. पत्तियों के ऊपर और नीचे अंडे, लार्वा और नुकसान देखें।\n2. प्रभावित पौधे और कीट की साफ तस्वीर लें।\n3. खेत में कितने पौधे प्रभावित हैं, यह देखें।\n4. पहचान के बिना कीटनाशक का छिड़काव न करें।\n5. स्थानीय कृषि विशेषज्ञ या कृषि विज्ञान केंद्र से सलाह लें।";
+  }else if(q.includes("पानी") || q.includes("सिंचाई") || q.includes("irrigation")){
+    currentAnswer = "सिंचाई फसल, मिट्टी, मौसम और फसल की अवस्था पर निर्भर करती है।\n\n1. खेत की मिट्टी में नमी जाँचें।\n2. जड़ों के पास पानी जमा न होने दें।\n3. हल्की और रेतीली मिट्टी में पानी जल्दी निकल सकता है; भारी मिट्टी में देर तक रुक सकता है।\n4. फसल और मिट्टी के अनुसार स्थानीय कृषि सलाह लें।";
+  }else if(q.includes("खाद") || q.includes("उर्वरक") || q.includes("fertilizer") || q.includes("यूरिया")){
+    currentAnswer = "खाद और उर्वरक की मात्रा फसल, मिट्टी की जाँच और फसल की अवस्था के अनुसार तय करें।\n\n1. संभव हो तो मिट्टी परीक्षण कराएँ।\n2. फसल की जरूरत से अधिक उर्वरक न डालें।\n3. पत्तियों के रंग या एक लक्षण के आधार पर अकेले खाद तय न करें।\n4. सही मात्रा के लिए स्थानीय कृषि विशेषज्ञ/KVK से सलाह लें।";
+  }else if(q.includes("रोग") || q.includes("बीमारी") || q.includes("धब्बे") || q.includes("disease")){
+    currentAnswer = "फसल में रोग की पहचान के लिए लक्षणों को ध्यान से देखना जरूरी है।\n\n1. पत्तियों, तने और जड़ों पर लक्षण देखें।\n2. रोग कब शुरू हुआ और कितने पौधों में है, नोट करें।\n3. खेत में जलभराव और पौधों की दूरी जाँचें।\n4. साफ तस्वीर लेकर कृषि विशेषज्ञ/KVK से पहचान कराएँ।\n5. पहचान से पहले दवा का छिड़काव न करें।";
+  }else{
+    currentAnswer = "आपका सवाल मिला है, लेकिन इस शुरुआती डेमो में इसका तैयार जवाब उपलब्ध नहीं है।\n\nकृपया ये जानकारी जोड़ें:\n• फसल का नाम\n• पौधे की उम्र/अवस्था\n• समस्या कब से है\n• पत्तियों, तने या फल पर क्या लक्षण हैं\n\nसटीक सलाह के लिए स्थानीय कृषि विशेषज्ञ या KVK से पुष्टि करें। यह डेमो अभी सभी सवालों का AI आधारित जवाब नहीं देता।";
+  }
+
+  box.textContent = currentAnswer;
+  status.textContent = "डेमो जवाब तैयार है।";
+}
+
+function speak(){
+  const status = document.getElementById("status");
+  if(!currentAnswer){
+    status.textContent = "पहले सवाल पूछें, फिर जवाब सुनें।";
+    return;
+  }
+  if(!("speechSynthesis" in window)){
+    status.textContent = "इस ब्राउज़र में जवाब सुनाने की सुविधा उपलब्ध नहीं है।";
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(currentAnswer);
+  utterance.lang = selectedLanguage();
+  utterance.onerror = function(){
+    status.textContent = "आवाज उपलब्ध नहीं हुई। फोन की भाषा/Voice सुविधा जाँचें।";
+  };
+  window.speechSynthesis.speak(utterance);
+}
+
+function clearAll(){
+  document.getElementById("question").value = "";
+  document.getElementById("answer").textContent = "आपका जवाब यहाँ दिखाई देगा।";
+  document.getElementById("status").textContent = "";
+  currentAnswer = "";
+  if("speechSynthesis" in window) window.speechSynthesis.cancel();
+}
+</script>
+</body>
+</html>
